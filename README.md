@@ -2,7 +2,9 @@
 
 Projeto desenvolvido com **Grafana k6** como parte da pós-graduação em Automação de Testes de Software.
 
-Os testes são executados contra a API eCommerce Performance Lab fornecida pelo professor. Os scripts de performance ficam separados do código-fonte da API.
+O objetivo é aplicar conceitos de testes de performance utilizando a API eCommerce Performance Lab disponibilizada pelo professor.
+
+Os scripts de performance ficam em um repositório separado do código-fonte da API, sem necessidade de modificar a implementação original.
 
 ## 1. Tecnologias utilizadas
 
@@ -10,18 +12,52 @@ Os testes são executados contra a API eCommerce Performance Lab fornecida pelo 
 - JavaScript
 - Node.js
 - API eCommerce Performance Lab
+- Git e GitHub
 
 ## 2. Pré-requisitos
 
-- Node.js e npm instalados
-- Grafana k6 instalado
-- Repositório da API disponibilizado pelo professor
+Antes de executar o projeto, é necessário ter instalado:
+
+- Node.js e npm
+- Grafana k6
+- Git
+
+Também é necessário baixar os dois repositórios.
 
 ## 3. Preparação do ambiente
 
-### 3.1 Iniciar a API
+### 3.1 Clonar os repositórios
 
-Em um primeiro terminal, acesse a pasta da API:
+Crie uma pasta para organizar os projetos:
+
+```bash
+mkdir pos-performance
+cd pos-performance
+```
+
+Clone a API disponibilizada pelo professor:
+
+```bash
+git clone https://github.com/tiagotaq/ecommerce_performance_lab_api.git
+```
+
+Clone o projeto de testes de performance:
+
+```bash
+git clone https://github.com/eduardojoselemes25/ecommerce-k6.git
+```
+
+A estrutura ficará organizada da seguinte forma:
+
+```text
+pos-performance/
+├── ecommerce_performance_lab_api/
+└── ecommerce-k6/
+```
+
+### 3.2 Iniciar a API
+
+Abra um primeiro terminal e acesse a pasta da API:
 
 ```bash
 cd ecommerce_performance_lab_api
@@ -29,17 +65,21 @@ npm install
 npm start
 ```
 
-A API deverá estar disponível em `http://localhost:3000`.
+A API deverá estar disponível em:
 
-### 3.2 Executar os testes
+`http://localhost:3000`
 
-Em outro terminal, acesse a pasta deste projeto:
+Mantenha esse terminal aberto durante a execução dos testes.
+
+### 3.3 Executar os testes
+
+Abra um segundo terminal e acesse a pasta do projeto:
 
 ```bash
 cd ecommerce-k6
 ```
 
-Utilize a variável `BASE_URL` para informar o endereço da API.
+Os comandos utilizam a variável de ambiente `BASE_URL` para informar o endereço da API.
 
 ## 4. Estrutura do projeto
 
@@ -62,74 +102,91 @@ ecommerce-k6/
 
 ## 5. Requisitos implementados
 
-| Requisito | Implementação |
+A tabela abaixo apresenta onde cada conceito solicitado foi aplicado no código.
+
+| Conceito | Arquivo / implementação |
 |---|---|
-| Ramp-up e ramp-down | Cenários de carga |
-| Think time | `sleep()` nos testes |
-| Checks | Validação das respostas HTTP |
-| Thresholds | Limites de desempenho e falhas |
-| SLO de latência | P95 inferior a 400 ms |
-| Dados dinâmicos | E-mails únicos no cadastro |
-| Reutilização de dados | Token retornado pelo login |
-| Variáveis de ambiente | `BASE_URL` |
-| Dados externos | `data/usuarios.json` |
-| SharedArray | `tests/auth-flow.js` |
-| setup() | Fluxos de autenticação e consulta de pedidos |
-| Métricas customizadas | Métricas Trend e Counter |
-| Carga fechada | `scenarios/closed-workload.js` |
-| Carga aberta | `scenarios/open-workload.js` |
-| Modularização | `helpers/catalog.js` e cenários separados |
+| Ramp-up e ramp-down (stages) | `scenarios/closed-workload.js`, `open-workload.js`, `orders-investigation.js` e `search-investigation.js` |
+| Think Time (sleep) | `tests/auth-flow.js` e `scenarios/closed-workload.js` |
+| Checks | `tests/smoke.js`, `tests/auth-flow.js` e cenários de performance |
+| Thresholds | `options.thresholds` nos testes e cenários |
+| Geração dinâmica de dados | `tests/auth-flow.js`, com geração de e-mails únicos |
+| Reaproveitamento de dados de outra request | `tests/auth-flow.js` e `scenarios/orders-investigation.js`, com utilização do token JWT |
+| Variáveis de ambiente | `BASE_URL`, utilizada nos scripts |
+| Massa de dados externa | `data/usuarios.json` |
+| SharedArray | `tests/auth-flow.js`, para leitura compartilhada dos usuários |
+| Função setup() | `tests/auth-flow.js` e `scenarios/orders-investigation.js` |
+| Métricas customizadas | Métricas `Trend` e `Counter` nos testes e cenários |
+| Modelo de carga fechado | `scenarios/closed-workload.js`, utilizando usuários virtuais (VUs) |
+| Modelo de carga aberto | `scenarios/open-workload.js`, utilizando `ramping-arrival-rate` |
+| Modularização | `helpers/catalog.js`, com funções reutilizadas pelos cenários |
+
+### 5.1 Detalhamento de alguns conceitos
+
+**Dados dinâmicos:** no fluxo de autenticação, os e-mails são gerados dinamicamente utilizando informações de identificação da execução, evitando cadastros repetidos.
+
+**Reaproveitamento de dados:** após realizar o login, o token JWT retornado pela API é utilizado em uma requisição autenticada. No cenário de consulta de pedidos, o token é obtido no `setup()` e reutilizado durante o teste.
+
+**SharedArray:** a massa de usuários é carregada do arquivo externo `data/usuarios.json`, permitindo compartilhar os dados entre os usuários virtuais.
+
+**Métricas customizadas:** foram utilizadas métricas para acompanhar os cadastros realizados e os tempos de resposta dos endpoints investigados.
+
+**Modelo fechado:** a quantidade de usuários virtuais é controlada durante a execução.
+
+**Modelo aberto:** a taxa de chegada das requisições é controlada por meio do executor `ramping-arrival-rate`.
 
 ## 6. Execução dos testes
 
-Todos os comandos abaixo devem ser executados dentro da pasta `ecommerce-k6`, mantendo a API em execução no outro terminal.
+Todos os comandos devem ser executados dentro da pasta `ecommerce-k6`, mantendo a API em execução no primeiro terminal.
 
-### Teste básico
+### 6.1 Teste básico
 
 ```bash
 k6 run -e BASE_URL=http://localhost:3000 tests/smoke.js
 ```
 
-### Fluxo de autenticação
+### 6.2 Fluxo de autenticação
 
 ```bash
 k6 run -e BASE_URL=http://localhost:3000 tests/auth-flow.js
 ```
 
-### Modelo de carga fechada
+### 6.3 Modelo de carga fechada
 
 ```bash
 k6 run -e BASE_URL=http://localhost:3000 scenarios/closed-workload.js
 ```
 
-### Modelo de carga aberta
+### 6.4 Modelo de carga aberta
 
 ```bash
 k6 run -e BASE_URL=http://localhost:3000 scenarios/open-workload.js
 ```
 
-### Investigação de busca de produtos
+### 6.5 Investigação de busca de produtos
 
 ```bash
 k6 run -e BASE_URL=http://localhost:3000 scenarios/search-investigation.js
 ```
 
-### Investigação de consulta de pedidos
+### 6.6 Investigação de consulta de pedidos
 
 ```bash
 k6 run -e BASE_URL=http://localhost:3000 scenarios/orders-investigation.js
 ```
 
-## 7. Critérios de desempenho
+## 7. SLO e critérios de desempenho
 
-Foi definido como objetivo de nível de serviço (SLO):
+Para avaliar o comportamento da API, foi definido o seguinte objetivo de nível de serviço (SLO):
 
-- Percentil 95 (P95) inferior a 400 ms.
-- Taxa de falhas HTTP inferior a 1%.
+- Latência: P95 inferior a 400 ms.
+- Taxa de falhas HTTP: inferior a 1%.
 
-Os thresholds foram configurados nos cenários para identificar quando esses limites são ultrapassados.
+Os thresholds foram configurados nos cenários para identificar quando os limites estabelecidos são ultrapassados.
 
 ## 8. Resultados das investigações de performance
+
+Durante os testes realizados na API eCommerce Performance Lab, foram identificados dois endpoints com comportamento acima dos limites esperados.
 
 ### 8.1 Busca de produtos — GET /search/products
 
@@ -143,7 +200,7 @@ Durante o teste de carga aberta, foi identificada degradação no tempo de respo
 | P95 | Aproximadamente 2.000 ms |
 | Falhas HTTP | 0% |
 
-**Resultado:** o endpoint apresentou latência acima do SLO definido de 400 ms, fazendo com que o threshold de latência fosse ultrapassado.
+**Resultado:** o endpoint apresentou latência acima do SLO de 400 ms. O threshold de latência foi ultrapassado.
 
 ### 8.2 Consulta de pedidos — GET /orders
 
@@ -151,25 +208,27 @@ Durante o teste de carga aberta, foram identificadas falhas nas requisições.
 
 | Indicador | Resultado |
 |---|---:|
-| Requisições totais | 538 |
-| Taxa média alcançada | 27,32 req/s |
+| Requisições totais no teste | 538 |
+| Requisições ao endpoint de pedidos | 537 |
 | Respostas HTTP 200 | 477 |
 | Requisições com falha | 60 |
-| Taxa de falhas HTTP | 11,15% |
-| Tempo médio de resposta | 54,35 ms |
-| P95 | 55,65 ms |
+| Taxa de falhas HTTP do teste | 11,15% |
+| Tempo médio de resposta do endpoint | 54,45 ms |
+| P95 do endpoint | 55,66 ms |
 
-**Resultado:** a taxa de falhas ultrapassou o limite de 1% definido no threshold.
+A contagem total de 538 requisições inclui a chamada de login realizada no `setup()`. As outras 537 correspondem às consultas de pedidos.
+
+**Resultado:** a taxa de falhas ultrapassou o limite de 1% definido no threshold. O tempo de resposta permaneceu abaixo do SLO de latência.
 
 ## 9. Considerações finais
 
-Os testes permitiram avaliar os modelos de carga fechada e aberta, validar fluxos de autenticação e analisar o comportamento dos endpoints da API sob diferentes níveis de carga.
+O desenvolvimento permitiu aplicar os principais conceitos de testes de performance com Grafana k6, incluindo diferentes modelos de carga, geração e reutilização de dados, métricas customizadas, checks e thresholds.
 
-As investigações identificaram dois comportamentos relevantes:
+As investigações realizadas identificaram dois comportamentos relevantes na API:
 
 - Degradação de latência no endpoint de busca de produtos.
 - Aumento da taxa de falhas no endpoint de consulta de pedidos.
 
-Os resultados demonstram a importância de utilizar métricas, checks e thresholds para identificar problemas de desempenho e avaliar o atendimento aos objetivos de serviço.
+Os resultados demonstram a importância de avaliar não apenas o tempo de resposta, mas também a estabilidade e a taxa de sucesso das requisições sob carga.
 
-**Observação:** os testes foram realizados localmente, utilizando a API fornecida pelo professor, sem necessidade de modificar seu código-fonte.
+**Observação:** os testes foram realizados localmente, utilizando a API disponibilizada pelo professor, sem modificar seu código-fonte. Os projetos permanecem em repositórios separados.
