@@ -1,0 +1,27 @@
+[
+  {
+    "nome": "Usuario Teste 01",
+    "email": "k6.usuario01@example.com",
+    "senha": "Teste@123456"
+  },
+  {
+    "nome": "Usuario Teste 02",
+    "email": "k6.usuario02@example.com",
+    "senha": "Teste@123456"
+  },
+  {
+    "nome": "Usuario Teste 03",
+    "email": "k6.usuario03@example.com",
+    "senha": "Teste@123456"
+  },
+  {
+    "nome": "Usuario Teste 04",
+    "email": "k6.usuario04@example.com",
+    "senha": "Teste@123456"
+  },
+  {
+    "nome": "Usuario Teste 05",
+    "email": "k6.usuario05@example.com",
+    "senha": "Teste@123456"
+  }
+]
