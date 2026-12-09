@@ -197,35 +197,52 @@ Durante os testes realizados na API eCommerce Performance Lab, foram identificad
 
 ### 8.1 Busca de produtos — GET /search/products
 
-Durante o teste de carga aberta, foi identificada degradação no tempo de resposta.
+Durante o teste de carga aberta, foi identificada degradação no tempo de resposta. O mesmo cenário foi executado duas vezes para verificar a repetibilidade dos resultados.
 
-| Indicador | Resultado |
-|---|---:|
-| Requisições concluídas | 987 |
-| Taxa média alcançada | 49,89 req/s |
-| Tempo médio de resposta | 1.429 ms |
-| P95 | Aproximadamente 2.000 ms |
-| Falhas HTTP | 0% |
+| Indicador | 1ª execução | 2ª execução |
+|---|---:|---:|
+| Requisições concluídas | 987 | 987 |
+| Taxa média observada | 49,85 req/s | 49,89 req/s |
+| Latência média | 1.429 ms | 1.429 ms |
+| P95 (`http_req_duration`) | aproximadamente 2.000 ms | aproximadamente 2.000 ms |
+| P95 (métrica customizada) | 2.005,67 ms | 2.005,89 ms |
+| Falhas HTTP | 0% | 0% |
+| Checks aprovados | 100% | 100% |
 
-**Resultado:** o endpoint apresentou latência acima do SLO de 400 ms. O threshold de latência foi ultrapassado.
+**Resultado:** as duas execuções apresentaram degradação de latência, com P95 aproximadamente cinco vezes acima do SLO de 400 ms. Não foram observadas falhas HTTP ou checks reprovados.
 
 ### 8.2 Consulta de pedidos — GET /orders
 
-Durante o teste de carga aberta, foram identificadas falhas nas requisições.
+Durante o teste de carga aberta, foram identificadas falhas nas requisições autenticadas. O cenário também foi executado duas vezes para verificar a repetibilidade do comportamento.
 
-| Indicador | Resultado |
-|---|---:|
-| Requisições totais no teste | 538 |
-| Requisições ao endpoint de pedidos | 537 |
-| Respostas HTTP 200 | 477 |
-| Requisições com falha | 60 |
-| Taxa de falhas HTTP do teste | 11,15% |
-| Tempo médio de resposta do endpoint | 54,35 ms |
-| P95 do endpoint | 55,65 ms |
+| Indicador | 1ª execução | 2ª execução |
+|---|---:|---:|
+| Requisições HTTP totais | 538 | 538 |
+| Consultas ao endpoint de pedidos | 537 | 537 |
+| Consultas aprovadas | 496 | 492 |
+| Consultas reprovadas | 41 | 45 |
+| Taxa de falha nas consultas | 7,64% | 8,38% |
+| `http_req_failed` global do teste | 7,62% | 8,36% |
+| Latência média (`http_req_duration`) | 53,87 ms | 53,78 ms |
+| P95 (`http_req_duration`) | 55,17 ms | 55,06 ms |
+| P95 (métrica customizada) | 55,17 ms | 55,07 ms |
 
-A contagem total de 538 requisições inclui a chamada de login realizada no `setup()`. As outras 537 correspondem às consultas de pedidos.
+A contagem de 538 requisições HTTP inclui a chamada de login realizada no `setup()`. As outras 537 correspondem às consultas de pedidos.
 
-**Resultado:** a taxa de falhas ultrapassou o limite de 1% definido no threshold. O tempo de resposta permaneceu abaixo do SLO de latência.
+A taxa de falha nas consultas considera somente as requisições ao endpoint `/orders`. Já a métrica global `http_req_failed` considera todas as requisições HTTP do teste, incluindo o login.
+
+**Resultado:** nas duas execuções, a taxa global de falhas ultrapassou o limite de 1% definido no threshold. Apesar disso, o P95 de latência permaneceu abaixo do SLO de 400 ms.
+
+### 8.3 Análise geral
+
+As investigações identificaram dois comportamentos distintos:
+
+- **Busca de produtos:** degradação significativa de latência, com P95 próximo de 2.000 ms e sem falhas HTTP.
+- **Consulta de pedidos:** aumento da taxa de falhas acima de 1%, mesmo com latência abaixo do limite de 400 ms.
+
+Os resultados demonstram que uma API pode apresentar tempo de resposta adequado e, ainda assim, ter problemas de confiabilidade. Por isso, latência e taxa de sucesso devem ser avaliadas separadamente.
+
+As execuções e os detalhes técnicos estão documentados em `docs/BONUS_EVIDENCIAS.md`.
 
 ## 9. Considerações finais
 
@@ -236,6 +253,6 @@ As investigações realizadas identificaram dois comportamentos relevantes na AP
 - Degradação de latência no endpoint de busca de produtos.
 - Aumento da taxa de falhas no endpoint de consulta de pedidos.
 
-Os resultados demonstram a importância de avaliar não apenas o tempo de resposta, mas também a estabilidade e a taxa de sucesso das requisições sob carga.
+A repetição dos cenários permitiu observar a consistência desses comportamentos em mais de uma execução.
 
-**Observação:** os testes foram realizados localmente, utilizando a API disponibilizada pelo professor, sem modificar seu código-fonte. Os projetos permanecem em repositórios separados.
+**Observação:** os testes foram realizados localmente, utilizando a API disponibilizada pelo professor, sem modificar seu código-fonte. Os projetos permanecem em repositórios separados. Os resultados apresentados correspondem às execuções registradas durante o desenvolvimento e podem variar em novas execuções.
