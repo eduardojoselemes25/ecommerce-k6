@@ -87,16 +87,23 @@ Os comandos utilizam a variável de ambiente `BASE_URL` para informar o endereç
 ecommerce-k6/
 ├── data/
 │   └── usuarios.json
+├── docs/
+│   └── BONUS_EVIDENCIAS.md
 ├── helpers/
 │   └── catalog.js
+├── reports/
+│   └── search-investigation-dashboard.html
 ├── scenarios/
 │   ├── closed-workload.js
 │   ├── open-workload.js
 │   ├── orders-investigation.js
 │   └── search-investigation.js
+├── scripts/
+│   └── gerar-dashboard.sh
 ├── tests/
 │   ├── auth-flow.js
 │   └── smoke.js
+├── .gitignore
 └── README.md
 ```
 
@@ -213,8 +220,8 @@ Durante o teste de carga aberta, foram identificadas falhas nas requisições.
 | Respostas HTTP 200 | 477 |
 | Requisições com falha | 60 |
 | Taxa de falhas HTTP do teste | 11,15% |
-| Tempo médio de resposta do endpoint | 54,45 ms |
-| P95 do endpoint | 55,66 ms |
+| Tempo médio de resposta do endpoint | 54,35 ms |
+| P95 do endpoint | 55,65 ms |
 
 A contagem total de 538 requisições inclui a chamada de login realizada no `setup()`. As outras 537 correspondem às consultas de pedidos.
 
